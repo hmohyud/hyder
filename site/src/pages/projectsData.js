@@ -81,6 +81,17 @@ const CC_IMAGES = Array.from(
   (_, i) => `${PU}/projects/CC_${i + 1}.jpg`
 );
 
+// Compassion Course Foundation — live-site stills (the editor shot is from an
+// offline copy with stand-ins for the backend, showing the live wording)
+const CCF_IMAGES = [
+  `${PU}/projects/CCF_1.jpg`, // home: night sky to sunrise, the participant globe
+  `${PU}/projects/CCF_2.jpg`, // the editor: click any text or photo to change it
+  `${PU}/projects/CCF_3.jpg`, // the same home page in Arabic, mirrored right to left
+  `${PU}/projects/CCF_4.jpg`, // the donation box
+  `${PU}/projects/CCF_5.jpg`, // on a phone: home, menu, donation box
+  `${PU}/projects/CCF_6.jpg`, // the four programs
+];
+
 
 const TYPO_IMAGES = Array.from(
   { length: 3 },
@@ -440,6 +451,46 @@ export const projects = [
       },
     ],
     links: [{ label: "Visit Site", href: "https://compassioncourse.org/" }],
+  },
+  // Compassion Course Foundation
+  {
+    title: "Compassion Course Foundation — Nonprofit Website",
+    /* a dotted thread up to the card it names, drawn only while both show
+       and that card sits directly above (Projects.js, CardThread) */
+    threadFrom: { title: "Compassion Course Online", note: "same org · commissioned later" },
+    color: "#8f95ff",
+    tags: ["web", "software", "art"],
+    /* chat ranking facts (build-chat-knowledge.mjs): effort is a 1-5 difficulty
+       rating, fit the kinds of work the project is evidence for - tune freely */
+    facts: {
+      effort: 3,
+      when: "Nov 2026 - present",
+      role: "solo - designed, built and maintained for the foundation (the same organization as Compassion Course Online, commissioned later), whose team edits it themselves",
+      stack: ["HTML/CSS/vanilla JS (no framework)", "Three.js", "Python page generator", "Firebase (Firestore, Auth, Cloud Functions)", "Stripe Checkout", "static hosting with push-to-deploy"],
+      scale: "13 pages in 20 languages, with a click-to-edit editor the foundation's team publishes with",
+      fit: ["frontend", "full-stack product", "design", "internationalisation", "client work"],
+      hardest: "click-to-edit wording keyed to a hash of each sentence, so an edit follows its sentence to every page it appears on, while translations keyed to the current English fall back to English instead of going stale",
+    },
+    images: CCF_IMAGES,
+    description: [
+      "The website of the Compassion Course Foundation, the peace-education nonprofit that grew out of Thom Bond's Compassion Course. Designed, built and maintained for the foundation: a night sky giving way to sunrise, with a 3D globe of where people have joined the course. The words on the pages are the foundation's.",
+      {
+        summary: "The foundation edits the live site in place — click any text or photo.",
+        details:
+          "Editors sign in with Google and get a bar on every page: click any text and type, swap a photo or turn it grayscale, or bring back a line's original wording. Saving publishes at once, with no deploy. Each edit is keyed to a hash of the sentence as the page writes it, so it applies wherever that sentence appears and outlasts code changes around it. A separate page for editors handles essays, events, testimonials, staff, the mailing list and who may edit, and lists the wording and photos changed on the pages, with a way back to the originals.",
+      },
+      {
+        summary: "20 languages that show English rather than a stale translation.",
+        details:
+          "English plus the 19 other languages the Compassion Course is taught in, machine-translated ahead of time into tables that ship with the site, and labeled as automatic on every translated page. A line is translated only when its table holds that line's exact current English, so a sentence the foundation just reworded shows in English rather than an outdated translation. Arabic and Hebrew mirror right to left, and the menu switches to its phone layout when a language's labels don't fit.",
+      },
+      {
+        summary: "Plain HTML, CSS and JavaScript, tested against stand-ins.",
+        details:
+          "Hand-written and Python-generated pages, deployed as static files on every push. The globe is a vanilla Three.js port of the one on the Compassion Course platform, its textures re-encoded as WebP at about a fifth of the size. The pages' own photos and Three.js ship with the site; outside it are Google Fonts, the Firebase database and sign-in, the foundation's Jotform (framed without Jotform's script) and Stripe Checkout, which Donate reaches through a small Cloud Function. Headless-Chrome suites test the site, the editor and the menus against local stand-ins for the database, sign-in, payments and the form.",
+      },
+    ],
+    links: [{ label: "Visit Site", href: "https://compassioncf.com/" }],
   },
   // Lavoët
   {

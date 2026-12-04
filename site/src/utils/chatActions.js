@@ -260,12 +260,17 @@ export function resolveAction(act, { skillIds = [], projectRefs = [] } = {}) {
     // whole words only, so "Simone" never becomes Simon and "SPIM" still
     // matches "the SPIM write-up"
     const within = (a, b) => (" " + a + " ").includes(" " + b + " ");
+    const named = (p) => norm(p.name);
+    const fits = (test) => projectRefs.filter((p) => named(p).length >= 4 && test(named(p)));
+    const byLength = (dir) => (a, b) => dir * (named(a).length - named(b).length);
+    // a name inside the request: the longest is the most specific, so "the
+    // Compassion Course Foundation site" is the Foundation, not "Compassion
+    // Course" (another project's alias). A fragment of a name: the shortest
+    // name holding it is the closest. Ties keep the projects' order.
     const loose =
       exact ||
-      projectRefs.find((p) => {
-        const n = norm(p.name);
-        return n.length >= 4 && (within(n, want) || within(want, n));
-      });
+      fits((n) => within(want, n)).sort(byLength(-1))[0] ||
+      fits((n) => within(n, want)).sort(byLength(1))[0];
     return loose ? loose.to : "/projects";
   }
   return null;

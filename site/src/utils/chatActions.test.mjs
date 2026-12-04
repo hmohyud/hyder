@@ -11,6 +11,7 @@ const projectRefs = [
   { name: "SPIM", to: "/projects#spim" },
   { name: "Compassion Course Online", to: "/projects#compassion-course-online" },
   { name: "Compassion Course", to: "/projects#compassion-course-online" },
+  { name: "Compassion Course Foundation", to: "/projects#compassion-course-foundation-nonprofit-website" },
   { name: "Simon", to: "/projects#simon" },
 ];
 let passed = 0;
@@ -82,6 +83,18 @@ const ok = (n) => { passed++; console.log("  pass:", n); };
   assert.equal(resolveAction(parseActToken("[[act:project:compassion course online]]"), opts), "/projects#compassion-course-online");
   assert.equal(resolveAction(parseActToken("[[act:project:Something Else Entirely]]"), opts), "/projects", "unknown: the page");
   assert.equal(resolveAction(parseActToken("[[act:project:Simone]]"), opts), "/projects", "'Simone' does not become Simon");
+  // two projects share words: the most specific name inside the request wins,
+  // whatever the projects' order ("Compassion Course" is the other's alias)
+  const CCF = "/projects#compassion-course-foundation-nonprofit-website", CCO = "/projects#compassion-course-online";
+  assert.equal(resolveAction(parseActToken("[[act:project:Compassion Course Foundation]]"), opts), CCF);
+  assert.equal(resolveAction(parseActToken("[[act:project:the Compassion Course Foundation site]]"), opts), CCF, "not the shorter alias");
+  assert.equal(resolveAction(parseActToken("[[act:project:the Compassion Course Online platform]]"), opts), CCO);
+  assert.equal(resolveAction(parseActToken("[[act:project:the Compassion Course write-up]]"), opts), CCO, "the alias alone");
+  assert.equal(resolveAction(parseActToken("[[act:project:Compassion]]"), opts), CCO, "a fragment: the shortest name holding it");
+  assert.equal(resolveAction(parseActToken("[[act:project:Course Foundation]]"), opts), CCF);
+  const reversed = { skillIds, projectRefs: [...projectRefs].reverse() };
+  assert.equal(resolveAction(parseActToken("[[act:project:the Compassion Course Foundation site]]"), reversed), CCF, "order does not decide");
+  assert.equal(resolveAction(parseActToken("[[act:project:the Compassion Course write-up]]"), reversed), CCO);
   ok("project targets");
 }
 

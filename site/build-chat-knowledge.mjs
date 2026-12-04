@@ -34,6 +34,17 @@ for (let i = openBracket; i < source.length; i++) {
     if (ch === inString && prev !== "\\") inString = null;
     continue;
   }
+  // comments are skipped whole: an apostrophe in one ("the site's") is not a quote
+  if (ch === "/" && source[i + 1] === "/") {
+    const eol = source.indexOf("\n", i);
+    i = eol === -1 ? source.length : eol;
+    continue;
+  }
+  if (ch === "/" && source[i + 1] === "*") {
+    const close = source.indexOf("*/", i + 2);
+    i = close === -1 ? source.length : close + 1;
+    continue;
+  }
   if (ch === '"' || ch === "'" || ch === "`") {
     inString = ch;
     continue;

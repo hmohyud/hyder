@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { noteAttention, clearAttention } from "../utils/chatContext";
 import { Link, useLocation } from "react-router-dom";
 
@@ -440,6 +441,153 @@ function AspectRow({ summary, details, color, nested = false, style }) {
   );
 }
 
+/* A dotted thread between two related cards (the same organization, later work):
+   from the earlier card's picture down to the later card's, with a short note
+   on it, shading from the one card's colour into the other's. It is measured rather than
+   laid out in CSS, so it follows the cards side by side, stacked on phones,
+   through opened details and filter changes; it shows only while both do.
+   Beside the picture the space under it is empty, so the thread starts there;
+   stacked, the text sits under the picture, so it starts below the card. */
+const THREAD_INSET = 7; // breathing room between the thread's ends and the pictures
+const THREAD_MIN = 60; // side by side, a shorter span has no room for the note: not drawn
+
+/* the two card colours averaged (where the thread passes the note), for the
+   note's border; a colour that isn't #rgb or #rrggbb gets a quiet grey */
+const hexRgb = (c) => {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c || "");
+  if (!m) return null;
+  const n = parseInt(m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const threadMid = (a, b) => {
+  const pa = hexRgb(a);
+  const pb = hexRgb(b);
+  if (!pa || !pb) return "rgba(163, 169, 184, 0.45)";
+  return "rgba(" + pa.map((v, i) => Math.round((v + pb[i]) / 2)).join(", ") + ", 0.6)";
+};
+
+/* where el's box sits inside page, from layout offsets. Unlike
+   getBoundingClientRect these ignore transforms, so a card still scaling back
+   in after a filter change (0.97 -> 1) is measured where it will settle */
+const boxIn = (el, page) => {
+  let x = 0;
+  let y = 0;
+  let n = el;
+  while (n && n !== page) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    const up = n.offsetParent;
+    if (up && up !== page) {
+      x += up.clientLeft; // a parent's offsets start inside its border
+      y += up.clientTop;
+    }
+    n = up;
+  }
+  return n === page ? { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight } : null;
+};
+
+function CardThread({ fromId, toId, note, fromColor, toColor, visible }) {
+  const [geo, setGeo] = useState(null);
+
+  useLayoutEffect(() => {
+    const from = document.getElementById(fromId);
+    const to = document.getElementById(toId);
+    /* the thread is the cards' sibling, so their parent (the page, which is
+       position: relative) is what it is placed against. Not a ref on the page:
+       a child's layout effect runs before the parent's ref is attached */
+    const page = from && from.parentElement;
+    if (!page || !to) return undefined;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const fi = boxIn(from.querySelector(".rot-img"), page);
+      const ft = boxIn(from.querySelector(".proj-text"), page);
+      const ti = boxIn(to.querySelector(".rot-img"), page);
+      const fc = boxIn(from, page);
+      if (!fi || !ft || !ti || !fc) return;
+      const beside = ft.top < fi.bottom - 1;
+      const top = Math.round(beside ? fi.bottom : fc.bottom);
+      const bottom = Math.round(ti.top);
+      const x = Math.round((fi.left + fi.right + ti.left + ti.right) / 4);
+      setGeo((g) =>
+        g && g.top === top && g.bottom === bottom && g.x === x && g.beside === beside
+          ? g
+          : { top, bottom, x, beside }
+      );
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    /* the page grows or shrinks whenever any card above opens, closes or is
+       filtered, which moves both ends; the two cards themselves change size
+       when their details open. ResizeObserver reports after layout and before
+       paint, so measuring and committing right there (flushSync) moves the
+       thread in the same frame as the cards rather than a frame or two after.
+       The thread is absolutely placed: moving it resizes none of the three,
+       so this cannot loop */
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => flushSync(measure)) : null;
+    if (ro) [page, from, to].forEach((el) => ro.observe(el));
+    window.addEventListener("resize", later);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", later);
+      cancelAnimationFrame(frame);
+    };
+  }, [fromId, toId]);
+
+  if (!geo) return null;
+  /* while the cards are filtered away (or folding) the span collapses: the
+     thread stays mounted but faded, so it fades back in with them, on the
+     cards' own timing. The length test is for side by side only: stacked,
+     the span is the gap below the first card, which CSS already sizes for
+     the note (--thread-gap) and which animates open with the cards - tested
+     live it would hold the thread back until that margin had grown */
+  const shown = visible && (!geo.beside || geo.bottom - geo.top >= THREAD_MIN);
+  const h = Math.max(0, geo.bottom - geo.top - 2 * THREAD_INSET);
+  const grad = "proj-thread-" + toId;
+  return (
+    <div
+      className="proj-thread"
+      style={{
+        top: geo.top + THREAD_INSET,
+        height: h,
+        left: geo.x,
+        opacity: shown ? 1 : 0,
+        transition: shown ? "opacity 0.35s ease 0.08s" : "opacity 0.2s ease",
+      }}
+    >
+      {h > 8 ? (
+        <svg className="proj-thread-line" width="4" height={h} aria-hidden="true" focusable="false">
+          <defs>
+            {/* user-space units: a straight vertical line has no width, so
+                bounding-box units would leave it unpainted */}
+            <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+              <stop offset="0" stopColor={fromColor} />
+              <stop offset="1" stopColor={toColor} />
+            </linearGradient>
+          </defs>
+          <line
+            x1="2"
+            y1="2"
+            x2="2"
+            y2={h - 2}
+            stroke={`url(#${grad})`}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray="0 6"
+          />
+        </svg>
+      ) : null}
+      <span className="proj-thread-note" style={{ borderColor: threadMid(fromColor, toColor) }}>
+        {note}
+      </span>
+    </div>
+  );
+}
+
+const majors = projects.filter((p) => !p.minor);
+
 export default function Projects() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [qrOpen, setQrOpen] = useState(null); // { title, data, color } | null
@@ -567,7 +715,9 @@ export default function Projects() {
 
   return (
     <div
+      className="proj-page"
       style={{
+        position: "relative", // CardThread is placed against this box
         padding: "0 2rem",
         maxWidth: "1000px",
         margin: "0 auto",
@@ -617,6 +767,41 @@ export default function Projects() {
           opacity: 1;
           transform: translateY(0);
         }
+        /* the dotted thread between related cards (CardThread). Side by side
+           it runs down the empty space under the first card's picture; once
+           the cards stack it has only the gap between them, so that gap grows
+           (900px, not the stacking width, so a desktop scrollbar is covered) */
+        .proj-page { --thread-gap: 3rem; }
+        @media (max-width: 900px) { .proj-page { --thread-gap: 5.5rem; } }
+        .proj-thread {
+          position: absolute;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transform: translateX(-50%);
+          pointer-events: none;
+        }
+        .proj-thread-line { position: absolute; top: 0; left: 50%; margin-left: -2px; }
+        .proj-thread-note {
+          position: relative;
+          padding: 1px 10px;
+          border: 1px solid;
+          border-radius: 999px;
+          background: #0b0d12;
+          color: #a3a9b8;
+          font-size: 0.72rem;
+          line-height: 1.6;
+          /* one line wherever it fits; only on a very narrow screen (heavy
+             zoom, large text) does it wrap rather than push the page sideways.
+             max-content: the thread box is placed at left: x and would
+             otherwise shrink to the space right of x, wrapping it on phones */
+          width: max-content;
+          max-width: calc(100vw - 2rem);
+          text-align: center;
+        }
+        /* print lays the cards out again without telling script, so the
+           thread's measured place would land on another card: leave it out */
+        @media print { .proj-thread { display: none; } }
       `}</style>
 
       <h1
@@ -682,15 +867,31 @@ export default function Projects() {
         })}
       </div>
 
-      {projects.filter((p) => !p.minor).map((proj, i) => {
+      {majors.map((proj, i) => {
         const images = proj.images || (proj.image ? [proj.image] : []);
 
-        const isVisible =
-          activeFilter === "all" || proj.tags?.includes(activeFilter);
+        const shows = (p) => activeFilter === "all" || !!p.tags?.includes(activeFilter);
+        const isVisible = shows(proj);
+        /* a thread hangs only between neighbours: the card it names must be the
+           one right above it, and the card above leaves extra room for it */
+        const prev = majors[i - 1];
+        const threadIn = proj.threadFrom && prev && prev.title === proj.threadFrom.title;
+        const next = majors[i + 1];
+        const threadOut = next?.threadFrom?.title === proj.title;
 
         return (
+          <React.Fragment key={i}>
+          {threadIn ? (
+            <CardThread
+              fromId={projectSlug(prev.title)}
+              toId={projectSlug(proj.title)}
+              note={proj.threadFrom.note}
+              fromColor={prev.color}
+              toColor={proj.color}
+              visible={isVisible && shows(prev)}
+            />
+          ) : null}
           <div
-            key={i}
             id={projectSlug(proj.title)}
             /* the chat's "tell me about this one": the card under the
                pointer, or last clicked, is what "this" means */
@@ -703,7 +904,7 @@ export default function Projects() {
               // generous cap — must exceed any card with every nested
               // accordion expanded (PokeCompare fully open passes 2400)
               maxHeight: isVisible ? 20000 : 0,
-              marginBottom: isVisible ? "3rem" : 0,
+              marginBottom: isVisible ? (threadOut && shows(next) ? "var(--thread-gap)" : "3rem") : 0,
               transform: isVisible ? "scale(1)" : "scale(0.97)",
               pointerEvents: isVisible ? "auto" : "none",
               transition: isVisible
@@ -879,6 +1080,7 @@ export default function Projects() {
             </div>
           </div>
           </div>
+          </React.Fragment>
         );
       })}
 
