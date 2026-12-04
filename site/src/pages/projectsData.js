@@ -569,10 +569,10 @@ export const projects = [
     facts: {
       effort: 4,
       when: "Dec 2023 - Nov 2024",
-      role: "software project lead on a university research team",
+      role: "software developer on a university research team",
       stack: ["JavaScript", "Three.js", "Leaflet", "Python pipelines", "SQL on legacy servers"],
       scale: "200GB+ of environmental readings browsable in a browser",
-      fit: ["data engineering", "data visualisation", "backend", "team lead"],
+      fit: ["data engineering", "data visualisation", "backend"],
       hardest: "a recursive lat/long index with a summary at every depth, so 200GB stays fast at every zoom level",
     },
     images: GLOBE_IMAGES,
@@ -815,14 +815,14 @@ export const projects = [
     facts: {
       effort: 2,
       role: "solo, for a community",
-      stack: ["vanilla HTML/CSS/JS", "data-driven rendering", "full RTL support"],
-      fit: ["frontend", "client work", "internationalisation"],
-      hardest: "trilingual content with proper right-to-left Urdu throughout",
+      stack: ["vanilla HTML/CSS/JS", "data-driven rendering", "Canvas + Web Audio API"],
+      fit: ["frontend", "client work"],
+      hardest: "the resources page's audio visualizer: waves on a canvas that follow the playing track's frequencies (Web Audio API), and drift gently when nothing plays",
     },
     images: DOT_IMAGES,
     description: [
-      "A trilingual (English, Hindi, Urdu) static site for a Nonviolent Communication community — event listings, a 12-week compassion course, curated resources with a canvas audio visualizer, and a community blog.",
-      "Built without frameworks: vanilla HTML/CSS/JS, data-driven rendering, and full RTL support for Urdu.",
+      "A static site for a Nonviolent Communication community — event listings, a 12-week compassion course, curated resources with a canvas audio visualizer, and a community blog.",
+      "Built without frameworks: vanilla HTML/CSS/JS, with pages rendered from data files.",
     ],
     links: [
       { label: "Visit Site", href: "https://jointhedots.info/" },

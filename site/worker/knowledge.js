@@ -70,12 +70,11 @@ pages (Glo Pop, Gorilla Greens), an art-therapy practice, an interfaith charity
 with a nomination pipeline, and a poetry collection - largely framework-free
 HTML/CSS/JS.
 
-### Software Project Lead - UChicago Booth School of Business (Dec 2023 - Nov 2024)
+### Software developer on a research team - UChicago Booth School of Business (Dec 2023 - Nov 2024)
 Automated processing of compiled SQL data with Python. Built an interactive
 Three.js globe visualising 200GB+ of environmental data with dynamic cluster
 filtering and switchable Leaflet palettes. Developed features to partition,
-average and subdivide clusters for statistical analysis. Led weekly progress
-updates and drove team alignment.
+average and subdivide clusters for statistical analysis.
 
 ### Tutor and youth coach - self-employed and NGOs (2016 - present)
 1,000+ hours of individual instruction to 50+ students from middle school to
