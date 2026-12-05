@@ -1906,6 +1906,34 @@ export default function FloatingHead({
     h.timer = 0;
     setHoldT(0);
   };
+  /* a finger (or pen) taps twice instead: a held finger reads as the start
+     of a scroll or a long-press, so the hold kept failing on touchscreens.
+     The first tap arms the pill ("tap again", the fill draining over the
+     time left), the second clears. A mouse or a key still holds. */
+  const ARM_MS = 3500;
+  const [armed, setArmed] = useState(false);
+  const armRef = useRef({ timer: 0, at: 0, via: "" }); // via: what began the press
+  const disarm = () => {
+    clearTimeout(armRef.current.timer);
+    armRef.current.timer = 0;
+    setArmed(false);
+  };
+  const tapClear = () => {
+    const a = armRef.current;
+    if (!a.timer) {
+      a.at = performance.now();
+      a.timer = setTimeout(disarm, ARM_MS);
+      setArmed(true);
+      return;
+    }
+    if (performance.now() - a.at < 350) return; // a double tap is a slip, not a decision
+    disarm();
+    clearChat();
+  };
+  useEffect(() => {
+    const a = armRef.current;
+    return () => clearTimeout(a.timer);
+  }, []);
   const caption = tour || pick; // the small-head, page-visible layout
   const [tourPage, setTourPage] = useState({ i: -1, n: 0, more: false, waiting: false, ended: false, text: "" });
   const [lookEpoch, setLookEpoch] = useState(0); // bumped when a look changes, so layout() re-decides the draw path
@@ -4646,27 +4674,52 @@ export default function FloatingHead({
                   {msgs.length > 0 && (
                     <button
                       type="button"
-                      className={"fh-more fh-clear" + (holdT > 0 ? " holding" : "")}
-                      style={{ "--hold": holdT }}
-                      onPointerDown={holdStart}
+                      className={"fh-more fh-clear" + (holdT > 0 ? " holding" : "") + (armed ? " armed" : "")}
+                      style={{ "--hold": holdT, "--arm-ms": ARM_MS + "ms" }}
+                      onPointerDown={(e) => {
+                        armRef.current.via = e.pointerType;
+                        if (e.pointerType === "mouse") {
+                          disarm();
+                          holdStart(e);
+                        }
+                      }}
                       onPointerUp={holdEnd}
                       onPointerLeave={holdEnd}
                       onPointerCancel={holdEnd}
+                      onClick={(e) => {
+                        /* what began the press decides (Safari can call a tapped
+                           click a mouse's), else the click's own pointer type; a
+                           mouse or a key held instead. A click with neither (a
+                           screen reader) taps */
+                        const via = armRef.current.via || e.nativeEvent.pointerType || "";
+                        armRef.current.via = "";
+                        if (via !== "mouse" && via !== "key") tapClear();
+                      }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") holdStart(e);
+                        if (e.key === "Enter" || e.key === " ") {
+                          armRef.current.via = "key";
+                          disarm();
+                          holdStart(e);
+                        }
                       }}
                       onKeyUp={(e) => {
                         if (e.key === "Enter" || e.key === " ") holdEnd();
                       }}
                       onContextMenu={(e) => e.preventDefault()}
-                      aria-label="Hold to clear the conversation"
-                      title="hold to clear"
+                      aria-label={
+                        armed
+                          ? "Tap again to clear the conversation"
+                          : COARSE
+                            ? "Clear the conversation"
+                            : "Hold to clear the conversation"
+                      }
+                      title={COARSE ? undefined : "hold to clear"}
                     >
                       <span className="fh-clear-fill" aria-hidden="true" />
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
                       </svg>
-                      <span className="fh-clear-t">{holdT > 0 ? "hold\u2026" : "clear"}</span>
+                      <span className="fh-clear-t">{armed ? "tap again" : holdT > 0 ? "hold\u2026" : "clear"}</span>
                     </button>
                   )}
                   {wk && (
