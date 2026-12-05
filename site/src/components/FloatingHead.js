@@ -1912,7 +1912,8 @@ export default function FloatingHead({
      time left), the second clears. A mouse or a key still holds. */
   const ARM_MS = 3500;
   const [armed, setArmed] = useState(false);
-  const armRef = useRef({ timer: 0, at: 0, via: "" }); // via: what began the press
+  // via: what began the last press on the pill, viaAt: that event's timeStamp
+  const armRef = useRef({ timer: 0, at: 0, via: "", viaAt: -1e9 });
   const disarm = () => {
     clearTimeout(armRef.current.timer);
     armRef.current.timer = 0;
@@ -1929,6 +1930,16 @@ export default function FloatingHead({
     if (performance.now() - a.at < 350) return; // a double tap is a slip, not a decision
     disarm();
     clearChat();
+    /* the transcript and its tools collapse at once, so the rest of a
+       confirming double tap would land on whatever slid under the finger:
+       the backdrop (closing the chat) or a starter question (sending it).
+       Swallow clicks for a moment. */
+    const stray = (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    document.addEventListener("click", stray, true);
+    setTimeout(() => document.removeEventListener("click", stray, true), 500);
   };
   useEffect(() => {
     const a = armRef.current;
@@ -2083,6 +2094,16 @@ export default function FloatingHead({
       // private mode, or the quota is full: the chat still works, it just forgets
     }
   }, [msgs, busy]);
+
+  /* the clear pill is gone (the chat closed, a tour took the stage, the
+     conversation emptied): it must not come back armed, with one tap left */
+  useEffect(() => {
+    if (open && !caption && msgs.length) return;
+    const a = armRef.current;
+    clearTimeout(a.timer);
+    a.timer = 0;
+    setArmed(false);
+  }, [open, caption, msgs.length]);
 
   /* the workings drawer's live clock while a reply is in flight */
   useEffect(() => {
@@ -4674,30 +4695,38 @@ export default function FloatingHead({
                   {msgs.length > 0 && (
                     <button
                       type="button"
-                      className={"fh-more fh-clear" + (holdT > 0 ? " holding" : "") + (armed ? " armed" : "")}
+                      className={"fh-more fh-clear" + (holdT > 0 ? " holding" : armed ? " armed" : "")}
                       style={{ "--hold": holdT, "--arm-ms": ARM_MS + "ms" }}
                       onPointerDown={(e) => {
-                        armRef.current.via = e.pointerType;
-                        if (e.pointerType === "mouse") {
-                          disarm();
-                          holdStart(e);
-                        }
+                        const a = armRef.current;
+                        a.via = e.pointerType;
+                        a.viaAt = e.timeStamp;
+                        if (e.pointerType === "mouse") holdStart(e);
                       }}
                       onPointerUp={holdEnd}
                       onPointerLeave={holdEnd}
                       onPointerCancel={holdEnd}
                       onClick={(e) => {
-                        /* what began the press decides (Safari can call a tapped
-                           click a mouse's), else the click's own pointer type; a
-                           mouse or a key held instead. A click with neither (a
-                           screen reader) taps */
-                        const via = armRef.current.via || e.nativeEvent.pointerType || "";
-                        armRef.current.via = "";
-                        if (via !== "mouse" && via !== "key") tapClear();
+                        /* decided by the press that began on the pill, never by
+                           the click's own pointer type: Safari calls every tapped
+                           click a mouse's, and moves a tap that lands just off the
+                           pill onto it with no press on the pill at all. A real
+                           mouse or a key holds instead. A press and release in the
+                           same instant, or a click with no click count, is a screen
+                           reader's (TalkBack, NVDA, VoiceOver on a Mac): it taps */
+                        const a = armRef.current;
+                        const since = e.timeStamp - a.viaAt;
+                        const via = since < 1000 ? a.via : "";
+                        a.via = "";
+                        if (via === "key") return;
+                        if (via === "mouse" && since >= 10 && e.detail !== 0) return;
+                        tapClear();
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
-                          armRef.current.via = "key";
+                          const a = armRef.current;
+                          a.via = "key";
+                          a.viaAt = e.timeStamp;
                           disarm();
                           holdStart(e);
                         }
@@ -4719,7 +4748,7 @@ export default function FloatingHead({
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
                       </svg>
-                      <span className="fh-clear-t">{armed ? "tap again" : holdT > 0 ? "hold\u2026" : "clear"}</span>
+                      <span className="fh-clear-t">{holdT > 0 ? "hold\u2026" : armed ? "tap again" : "clear"}</span>
                     </button>
                   )}
                   {wk && (
