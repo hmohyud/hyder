@@ -93,7 +93,7 @@ Typography-focused, accessible, and easy to maintain.
 Links - Visit Site: https://fromearthtoeternity.com/
 
 ### Join the Dots
-A static site for a Nonviolent Communication community — event listings, a 12-week compassion course, curated resources with a canvas audio visualizer, and a community blog.
+A static site for a Nonviolent Communication community — event listings, a 52-week compassion course, curated resources with a canvas audio visualizer, and a community blog.
 Built without frameworks: vanilla HTML/CSS/JS, with pages rendered from data files.
 Links - Visit Site: https://jointhedots.info/
 

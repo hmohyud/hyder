@@ -821,7 +821,7 @@ export const projects = [
     },
     images: DOT_IMAGES,
     description: [
-      "A static site for a Nonviolent Communication community — event listings, a 12-week compassion course, curated resources with a canvas audio visualizer, and a community blog.",
+      "A static site for a Nonviolent Communication community — event listings, a 52-week compassion course, curated resources with a canvas audio visualizer, and a community blog.",
       "Built without frameworks: vanilla HTML/CSS/JS, with pages rendered from data files.",
     ],
     links: [

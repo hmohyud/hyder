@@ -58,7 +58,7 @@ React over two-ish years of 20-50 hour weeks alongside my degree; roughly 96% of
 codebase is mine (a CS master's student did some CSS, which I directed over a
 two-month collaboration). See SPIM below for what it actually is.
 
-### Independent contract software developer (2025 - present)
+### Independent contract software developer (2024 - present)
 Full-stack and AI work for individual clients: the Lavoet brand revival, an
 aerospace part-sourcing tool, AutoLens, plus client LLM integrations. Also
 shipped personal products in this period - Pocket Sous Chef on the App Store and
